@@ -14,6 +14,7 @@ import customtkinter as ctk
 
 import config
 from bot_engine import BotEngine, State
+from modules.run_timer import formatRemaining, parseRunLimitHours
 from ui_layout import buildMainArea, buildSidebar
 from ui_tabs import COLORS, runPreviewWorker
 from ui_updater import checkUpdateAsync
@@ -101,6 +102,7 @@ class AFKBotApp(ctk.CTk):
         self.bot.maxStuckSwitches = config.MAX_STUCK_MODE_SWITCHES if self.var_auto_stop_stuck.get() else 0
         self.bot.keepAwakeEnabled = bool(self.var_keep_awake.get())
         self.bot.notifyEnabled = True
+        self.bot.runLimitSec = parseRunLimitHours(self.var_run_timer.get()) * 3600
 
         self._is_running = True
         self._start_time = time.time()
@@ -245,11 +247,19 @@ class AFKBotApp(ctk.CTk):
         h, m = divmod(m, 60)
         timeStr = f"{h:02d}:{m:02d}:{s:02d}" if h > 0 else f"{m:02d}:{s:02d}"
         self._update_stat("run_time", timeStr)
+        self._set_timer_title(self.bot.runTimer.remaining())
         self.after(1000, self._update_timer)
+
+    def _set_timer_title(self, remaining):
+        card = self.stat_cards.get("run_time")
+        if card and hasattr(card, "_title_label"):
+            suffix = f"  •  ⏰ còn {formatRemaining(remaining)}" if remaining is not None else ""
+            card._title_label.configure(text=card._title_text + suffix)
 
     def _check_bot_status(self):
         if self._is_running and not self.bot.is_running():
             self._is_running = False
+            self._set_timer_title(None)
             self.btn_start.configure(state="normal")
             self.btn_stop.configure(state="disabled", text="■  Stop")
             if self.bot.state == State.DONE:
@@ -273,6 +283,7 @@ class AFKBotApp(ctk.CTk):
         self.status_dot.configure(text="● IDLE", text_color=COLORS["text_muted"])
         self._update_stat("current_task", "—")
         self._update_stat("run_time", "00:00")
+        self._set_timer_title(None)
 
 
 def main():

@@ -1,12 +1,6 @@
 """
-State Machine - Logic bot AFK Journey
-
-Các State:
-  IDLE          -> Chờ lệnh từ UI
-  LAUNCH_GAME   -> Tìm cửa sổ game đang chạy và đang foreground
-  AUTO_AFK      -> Chạy luồng Auto AFK bằng OCR + Neo tọa độ
-  DONE          -> Hoàn thành tất cả task, về IDLE
-  ERROR         -> Gặp lỗi hoặc timeout, dừng bot
+State Machine - Logic bot AFK Journey.
+IDLE -> LAUNCH_GAME (tìm cửa sổ game) -> AUTO_AFK (OCR + neo tọa độ) -> DONE / ERROR.
 """
 
 import time
@@ -33,6 +27,7 @@ from window_manager import (
 )
 from modules.auto_afk import run_auto_afk
 from modules.debug_snapshot import DebugSnapshotter, IssueTracker, slugify
+from modules.run_timer import DEFAULT_RUN_LIMIT_SEC, RunTimer, formatHours
 from modules.system_helpers import BotSystemGuard
 
 logger = logging.getLogger("AFK_Bot")
@@ -61,19 +56,17 @@ class BotEngine:
         self.recentLogs: deque[str] = deque(maxlen=config.DEBUG_RECENT_LOG_LINES)
         self._lastCapture = (None, 0, 0, None)
         self._savingIssue = False
-
         self.log_callback = log_callback or (lambda msg: None)
         self.prompt_callback = prompt_callback
         self.progress_callback = progress_callback
         self.state = State.IDLE
-
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
-
         self.task_auto_afk = True
         self.failThreshold, self.preferChallengeStart = config.DEFAULT_FAIL_THRESHOLD, True
         self.maxStuckSwitches, self.keepAwakeEnabled, self.notifyEnabled = config.MAX_STUCK_MODE_SWITCHES, True, False
         self.lastStopReason, self._sysGuard = "", BotSystemGuard()
+        self.runLimitSec, self.runTimer = DEFAULT_RUN_LIMIT_SEC, RunTimer()
 
     def start(self):
         """Bắt đầu chạy bot"""
@@ -85,6 +78,9 @@ class BotEngine:
         self._thread = threading.Thread(target=self._run_loop, daemon=True, name="BotEngine")
         self._thread.start()
         self._log("🚀 Bot đã khởi động (Chế độ OCR - không cần template)!")
+        self.runTimer.start(self.runLimitSec, self._onTimeUp)
+        if self.runLimitSec > 0:
+            self._log(f"⏰ Hẹn giờ: tự dừng sau {formatHours(self.runLimitSec / 3600)}.")
 
     def stop(self):
         """Dừng bot (graceful)"""
@@ -94,6 +90,12 @@ class BotEngine:
     def _onHotkeyStop(self):
         if not self._stop_event.is_set():
             self._log(f"⌨️ Đã nhấn phím tắt {config.STOP_HOTKEY_LABEL} — dừng bot khẩn cấp!")
+            self.stop()
+
+    def _onTimeUp(self):
+        if not self._stop_event.is_set():
+            self.lastStopReason = f"Đã chạy đủ {formatHours(self.runLimitSec / 3600)} theo hẹn giờ."
+            self._log(f"⏰ Hết giờ hẹn ({formatHours(self.runLimitSec / 3600)}) — tự dừng bot.")
             self.stop()
 
     def is_running(self) -> bool:
@@ -166,7 +168,10 @@ class BotEngine:
             self.state = State.ERROR
         finally:
             self._sysGuard.stop()
-            if self._stop_event.is_set() and self.state not in (State.ERROR, State.DONE):
+            self.runTimer.cancel()
+            if self.runTimer.expired and self.state != State.ERROR:
+                self.state = State.DONE   # hết giờ hẹn = hoàn tất (gửi thông báo, UI hiện DONE)
+            elif self._stop_event.is_set() and self.state not in (State.ERROR, State.DONE):
                 self.state = State.IDLE
             self._sysGuard.notifyFinish(self.state.name, self.lastStopReason, self.notifyEnabled)
             self._log("🔴 Bot đã dừng.")

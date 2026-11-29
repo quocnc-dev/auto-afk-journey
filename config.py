@@ -181,6 +181,8 @@ MAC_CLICK_HOLD_SECONDS = 0.06       # Thời gian giữ chuột (giây) để ga
 # ========================
 DEFAULT_FAIL_THRESHOLD = 5
 FAIL_THRESHOLD_CHOICES = ("3", "5", "8", "10")
+RUN_TIMER_CHOICES = ("Tắt", "1h", "2h", "3h", "4h", "6h", "8h", "12h")
+DEFAULT_RUN_TIMER = "3h"            # Hẹn giờ: chạy đủ N giờ thì tự dừng bot
 MAX_STUCK_MODE_SWITCHES = 4         # Đổi chế độ qua lại N lần liên tiếp không qua ải -> tự dừng
 STOP_HOTKEY_LABEL = "F9"
 STOP_HOTKEY_WIN_VK = 0x78

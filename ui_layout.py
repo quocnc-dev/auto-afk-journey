@@ -115,6 +115,23 @@ def buildSidebar(app):
         checkmark_color="#FFFFFF",
     ).grid(row=10, column=0, padx=16, pady=3, sticky="w")
 
+    timerRow = ctk.CTkFrame(sidebar, fg_color="transparent")
+    timerRow.grid(row=11, column=0, padx=16, pady=(6, 3), sticky="ew")
+    ctk.CTkLabel(
+        timerRow, text="⏰ Hẹn giờ dừng:", font=ctk.CTkFont(size=12), text_color=COLORS["text_primary"]
+    ).pack(side="left")
+    app.var_run_timer = ctk.StringVar(value=config.DEFAULT_RUN_TIMER)
+    ctk.CTkOptionMenu(
+        timerRow,
+        values=list(config.RUN_TIMER_CHOICES),
+        variable=app.var_run_timer,
+        width=68,
+        height=26,
+        fg_color=COLORS["bg_card2"],
+        button_color=COLORS["accent"],
+        button_hover_color=COLORS["accent2"],
+    ).pack(side="right")
+
     ctk.CTkFrame(sidebar, height=1, fg_color=COLORS["border"]).grid(row=15, column=0, sticky="ew", padx=12, pady=8)
     ctk.CTkButton(
         sidebar,
@@ -231,9 +248,9 @@ def buildMainArea(app):
 
 def _makeStatCard(parent, label, value, accent, fontSize=18):
     card = ctk.CTkFrame(parent, fg_color=COLORS["bg_card2"], corner_radius=10)
-    ctk.CTkLabel(card, text=label, font=ctk.CTkFont(size=10), text_color=COLORS["text_muted"]).pack(
-        anchor="w", padx=14, pady=(10, 0)
-    )
+    titleLbl = ctk.CTkLabel(card, text=label, font=ctk.CTkFont(size=10), text_color=COLORS["text_muted"])
+    titleLbl.pack(anchor="w", padx=14, pady=(10, 0))
+    card._title_label, card._title_text = titleLbl, label
     valLbl = ctk.CTkLabel(card, text=value, font=ctk.CTkFont(size=fontSize, weight="bold"), text_color=accent)
     valLbl.pack(anchor="w", padx=14, pady=(2, 10))
     card._value_label = valLbl
