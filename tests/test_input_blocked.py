@@ -29,8 +29,17 @@ class TestCursorLanded(unittest.TestCase):
         controller.sys.platform = "win32"
         controller.getCursorPos = lambda: cursor
 
-    def test_blocked_move_aborts_click(self):
+    def test_cursor_landed_check(self):
         self._win((745, 93))  # chuột kẹt ở nút Start của bot
+        self.assertFalse(controller.cursorLandedAt(1527, 865))
+        self._win((1528, 866))
+        self.assertTrue(controller.cursorLandedAt(1527, 865))
+
+    def test_blocked_move_aborts_click(self):
+        def blockedMove(x, y):   # giống nhánh Windows: SendInput OK nhưng chuột không tới
+            controller._lastMoveBlocked[0] = True
+            return False
+        controller._moveCursor = blockedMove
         ctrl = controller.Controller(delay_after_click=0)
         self.assertFalse(ctrl.click(1527, 865))
         self.assertTrue(ctrl.inputBlocked)
@@ -38,7 +47,6 @@ class TestCursorLanded(unittest.TestCase):
         self.assertIsNone(ctrl.lastClick)
 
     def test_landed_move_clicks(self):
-        self._win((1528, 866))
         ctrl = controller.Controller(delay_after_click=0)
         self.assertTrue(ctrl.click(1527, 865))
         self.assertFalse(ctrl.inputBlocked)

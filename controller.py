@@ -43,6 +43,8 @@ def toVirtualDesktopCoords(
     return (nx, ny)
 
 
+_lastMoveBlocked = [False]  # Lần di chuột gần nhất bị hệ điều hành chặn (UIPI) dù SendInput báo thành công
+
 if sys.platform == "win32":
     import pydirectinput as _inputBackend
 
@@ -77,7 +79,14 @@ if sys.platform == "win32":
         vw = user32.GetSystemMetrics(SM_CXVIRTUALSCREEN)
         vh = user32.GetSystemMetrics(SM_CYVIRTUALSCREEN)
         nx, ny = toVirtualDesktopCoords(int(x), int(y), vx, vy, vw, vh)
-        return _sendMouseEvent(nx, ny, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK)
+        if not _sendMouseEvent(nx, ny, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK):
+            return False
+        time.sleep(0.02)
+        if not cursorLandedAt(x, y):
+            _lastMoveBlocked[0] = True
+            logger.warning(f"Chuột không tới được ({x}, {y}) (đang ở {getCursorPos()}) — Windows chặn input?")
+            return False
+        return True
 
     def _sendMouseClick(button: str = "left") -> bool:
         """Phát sự kiện click qua SendInput và trả về True chỉ khi SendInput nhận lệnh."""
@@ -211,14 +220,12 @@ class Controller:
         try:
             if not _passesGuards(stop_event, guard_fn):
                 return False
-            self.inputBlocked = False
+            _lastMoveBlocked[0] = False
             if not _moveCursor(x, y):
+                self.inputBlocked = _lastMoveBlocked[0]
                 return False
+            self.inputBlocked = False
             if not _sleepWithStop(0.05, stop_event):
-                return False
-            if not cursorLandedAt(x, y):
-                self.inputBlocked = True
-                logger.warning(f"Chuột không tới được ({x}, {y}) (đang ở {getCursorPos()}) — Windows chặn input?")
                 return False
             if not _passesGuards(stop_event, guard_fn):
                 return False
