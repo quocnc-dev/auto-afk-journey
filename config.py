@@ -184,6 +184,7 @@ DEFAULT_FAIL_THRESHOLD = 5
 FAIL_THRESHOLD_CHOICES = ("3", "5", "8", "10")
 RUN_TIMER_CHOICES = ("Tắt", "1h", "2h", "3h", "4h", "6h", "8h", "12h")
 DAILY_LIMIT_OK_FALLBACK = (0.72, 0.77)  # Nút ✓ xanh popup "đạt giới hạn tiến trình AFK" (tỉ lệ cửa sổ)
+CURSOR_LANDED_TOLERANCE = 4           # px: chuột phải tới đúng điểm click (Windows UIPI chặn thì chuột đứng yên)
 DEFAULT_RUN_TIMER = "3h"            # Hẹn giờ: chạy đủ N giờ thì tự dừng bot
 MAX_STUCK_MODE_SWITCHES = 4         # Đổi chế độ qua lại N lần liên tiếp không qua ải -> tự dừng
 STOP_HOTKEY_LABEL = "F9"

@@ -177,6 +177,18 @@ def getCursorPos() -> tuple[int, int] | None:
     return None
 
 
+def cursorLandedAt(x: int, y: int) -> bool:
+    """
+    Windows: SendInput vẫn báo thành công khi bị UIPI chặn (game chạy quyền Administrator, bot thì không),
+    nhưng chuột không hề di chuyển. Kiểm tra chuột đã tới đúng điểm để không click 'ma'.
+    """
+    if sys.platform != "win32":
+        return True
+    pos = getCursorPos()
+    return pos is None or (abs(pos[0] - int(x)) <= config.CURSOR_LANDED_TOLERANCE
+                           and abs(pos[1] - int(y)) <= config.CURSOR_LANDED_TOLERANCE)
+
+
 class Controller:
     """Điều khiển chuột/bàn phím đa nền tảng (Windows / macOS)"""
 
@@ -184,6 +196,7 @@ class Controller:
         self.delay_after_click = delay_after_click
         self.lastClick: tuple[float, int, int] | None = None  # (time.time(), x, y) của click thành công gần nhất
         self.lastBotCursor: tuple[int, int] | None = None     # Vị trí chuột cuối cùng do bot đặt (click hoặc đỗ chuột)
+        self.inputBlocked = False  # Lần click gần nhất bị hệ điều hành chặn (chuột không tới được điểm cần bấm)
 
     def click(
         self,
@@ -198,9 +211,14 @@ class Controller:
         try:
             if not _passesGuards(stop_event, guard_fn):
                 return False
+            self.inputBlocked = False
             if not _moveCursor(x, y):
                 return False
             if not _sleepWithStop(0.05, stop_event):
+                return False
+            if not cursorLandedAt(x, y):
+                self.inputBlocked = True
+                logger.warning(f"Chuột không tới được ({x}, {y}) (đang ở {getCursorPos()}) — Windows chặn input?")
                 return False
             if not _passesGuards(stop_event, guard_fn):
                 return False

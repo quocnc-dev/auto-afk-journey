@@ -20,6 +20,10 @@ def safeClick(bot, x: int, y: int, expectedRect=None) -> bool:
         bot._log("⚠️ Cửa sổ game đã bị che, dịch chuyển hoặc mất focus — hủy click!")
         return False
     res = bot.ctrl.click(x, y, stop_event=bot._stop_event, guard_fn=guardFn)
+    if res is False and getattr(bot.ctrl, "inputBlocked", False) and time.time() - getattr(bot, "_blockedLogAt", 0) > 30:
+        bot._blockedLogAt = time.time()
+        bot._log("⛔ Windows chặn bot điều khiển chuột (game đang chạy quyền Administrator). "
+                 "Tắt bot rồi mở lại bằng chuột phải → 'Run as administrator'.")
     if res is not False:
         parkCursor(bot, expectedRect or getattr(bot, "_scanRect", None))
     return (res is not False) and not bot._stop_event.is_set()

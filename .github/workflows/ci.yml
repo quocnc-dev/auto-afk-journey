@@ -71,6 +71,7 @@ jobs:
             --collect-data certifi \
             --add-data "build_info.json${{ matrix.add_data_sep }}." \
             ${{ matrix.os == 'macos-latest' && '--osx-bundle-identifier com.afkjourneybot.app' || '' }} \
+            ${{ matrix.os == 'windows-latest' && '--uac-admin' || '' }} \
             main.py
 
       # Ký .app bằng chứng chỉ tự tạo cố định (không cần Apple Developer) để macOS giữ quyền
