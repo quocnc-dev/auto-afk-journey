@@ -139,6 +139,28 @@ def findPauseAutoConfirmCancel(bot, screen, originX: int, originY: int, items, f
     return (originX + int(imgW * 0.56), originY + int(imgH * 0.66))
 
 
+def findDailyLimitConfirm(bot, screen, originX: int, originY: int, items, findKeyFn) -> tuple[int, int] | None:
+    """
+    Popup 'Bạn đã đạt đủ giới hạn tiến trình AFK hôm nay... tiếp tục thử thách không?' (mỗi ngày 1 lần,
+    hiện trước khi vào trận). Trả về tọa độ nút ✓ xanh lá (đồng ý tiếp tục), nằm dưới đoạn chữ.
+    """
+    hit = findKeyFn(bot, items, "daily_limit_prompt")
+    if not hit:
+        return None
+    imgH, imgW = screen.shape[:2]
+    if hasattr(cv2, "findContours") and getattr(screen, "ndim", 0) == 3:
+        y1 = max(0, hit[3].y2 - originY)
+        y2 = min(imgH, y1 + int(imgH * 0.45))
+        x1 = int(imgW * 0.25)
+        if y2 > y1 + 10:
+            hsv = cv2.cvtColor(screen[y1:y2, x1:], cv2.COLOR_BGR2HSV)
+            button = _findGreenRoundButton(hsv, minRadius=imgW * 0.03)
+            if button is not None:
+                return (originX + x1 + button[0], originY + y1 + button[1])
+    fx, fy = config.DAILY_LIMIT_OK_FALLBACK
+    return (originX + int(imgW * fx), originY + int(imgH * fy))
+
+
 def _findGreenRoundButton(hsv, minRadius: float) -> tuple[int, int, int] | None:
     """
     Tâm và đường kính nút tròn xanh lá lớn nhất = hình tròn lớn nhất nằm gọn trong vùng xanh (distance transform).

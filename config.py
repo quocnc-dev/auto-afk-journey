@@ -81,6 +81,7 @@ OCR_KEYWORDS = {
     "auto_progress_part": ["xu ly"],
     "in_battle_auto": ["tu dong chien dau", "auto battling"],
     "pause_auto_prompt": ["tat che do chien dau"],
+    "daily_limit_prompt": ["dat du gioi han tien trinh", "gioi han tien trinh afk", "gioi han hang ngay", "daily limit"],
     "main_world_nav": ["ngoi nha huyen bi", "bang hoi", "trang vien", "cam nang mua giai"],
     "challenge_hl": ["huyen linh", "huyen linh sv", "thach dau huyen linh"],
     "fight": ["chien dau", "battle"],
@@ -182,6 +183,7 @@ MAC_CLICK_HOLD_SECONDS = 0.06       # Thời gian giữ chuột (giây) để ga
 DEFAULT_FAIL_THRESHOLD = 5
 FAIL_THRESHOLD_CHOICES = ("3", "5", "8", "10")
 RUN_TIMER_CHOICES = ("Tắt", "1h", "2h", "3h", "4h", "6h", "8h", "12h")
+DAILY_LIMIT_OK_FALLBACK = (0.72, 0.77)  # Nút ✓ xanh popup "đạt giới hạn tiến trình AFK" (tỉ lệ cửa sổ)
 DEFAULT_RUN_TIMER = "3h"            # Hẹn giờ: chạy đủ N giờ thì tự dừng bot
 MAX_STUCK_MODE_SWITCHES = 4         # Đổi chế độ qua lại N lần liên tiếp không qua ải -> tự dừng
 STOP_HOTKEY_LABEL = "F9"

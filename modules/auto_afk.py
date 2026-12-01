@@ -6,7 +6,7 @@ import logging
 
 import config
 from modules.afk_detectors import (
-    AfkLoopState, detectPassiveWaitState, findAutoProgressState, findInBattleAuto,
+    AfkLoopState, detectPassiveWaitState, findAutoProgressState, findDailyLimitConfirm, findInBattleAuto,
     findMainLobbyEntry, findPauseAutoConfirmCancel, isMainOverworldScreen, parseStagesCleared, roiToScreenRect,
 )
 from modules.debug_snapshot import saveSnapshot
@@ -25,9 +25,7 @@ PASSIVE_WAIT_KEYS = ("auto_progress_running", "in_battle_auto")
 
 def _wait(bot, seconds: float) -> bool:
     """Chờ có ngắt sớm khi nhận tín hiệu Stop; trả về False nếu đã dừng."""
-    if bot._stop_event.is_set():
-        return False
-    return not bot._stop_event.wait(seconds)
+    return not bot._stop_event.is_set() and not bot._stop_event.wait(seconds)
 
 
 def _settle(bot, prevScreen, seconds: float) -> bool:
@@ -145,6 +143,10 @@ def run_auto_afk(bot):
             continue
         missingWindowSince, lastFrame, prevUnknown, unknownStreak = None, (screen, items, rect), unknownStreak, 0
 
+        limitOk = findDailyLimitConfirm(bot, screen, originX, originY, items, _findKey)
+        if limitOk is not None:   # Popup 'đạt giới hạn tiến trình AFK hôm nay' (1 lần/ngày) -> bấm ✓ để đánh tiếp
+            st.markProgress("daily_limit_prompt"); bot._log("ℹ️ Popup 'đạt giới hạn tiến trình AFK hôm nay' — bấm ✓ xanh để tiếp tục.")
+            _clickSettle(bot, limitOk[0], limitOk[1], rect, screen, 1.5); continue
         pauseCancel = findPauseAutoConfirmCancel(bot, screen, originX, originY, items, _findKey)
         pauseRepeat = pauseRepeat + 1 if pauseCancel is not None else 0
         if pauseCancel is not None:
