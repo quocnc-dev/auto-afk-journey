@@ -155,14 +155,17 @@ class TestP1P2Fixes(unittest.TestCase):
             calls[0] += 1
             return 1 if calls[0] == 1 else 0
 
+        origLanded = controller.cursorLandedAt
         controller._inputBackend.SendInput = sendSideEffect
         controller._sleepWithStop = lambda sec, ev=None: True
+        controller.cursorLandedAt = lambda x, y: True   # SendInput giả không di chuột thật
         try:
             self.assertFalse(ctrl.click(100, 100))
             self.assertEqual(calls[0], 2)
         finally:
             controller._inputBackend.SendInput = origSend
             controller._sleepWithStop = origSleep
+            controller.cursorLandedAt = origLanded
 
     def test_stuck_victory_and_auto_complete_trigger_timeout(self):
         for fname in ["txt_victory.png", "txt_auto_battle_complete.png"]:
