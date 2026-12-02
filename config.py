@@ -87,6 +87,7 @@ OCR_KEYWORDS = {
     "fight": ["chien dau", "battle"],
     "afk_icon": ["afk"],
     "peak_stage_icon": ["man choi dinh cao"],
+    "tap_continue": ["nhan de tiep tuc", "tap to continue"],
     "victory": ["da tang phan", "thuong afk", "thurong afk", "victory"],
     "back": ["quay lai", "back"],
     "defeat": ["that bai", "defeat"],
@@ -139,6 +140,9 @@ DEBUG_DIR = os.path.join(_resolveLogDir(), "debug")
 DEBUG_MAX_SNAPSHOTS = 40            # Giữ tối đa N snapshot gần nhất, xóa bản cũ hơn
 DEBUG_SNAPSHOT_MIN_INTERVAL = 60    # Giây tối thiểu giữa 2 snapshot cùng lý do
 DEBUG_UNKNOWN_STREAK = 8            # Số vòng liên tiếp không nhận ra màn hình -> chụp snapshot
+UNKNOWN_RECOVER_STREAK = 15         # Không nhận ra màn hình liên tục N vòng (~30-40s) -> thử ESC / bấm '←' để thoát
+UNKNOWN_RECOVER_EVERY = 10          # Sau đó cứ mỗi N vòng thử lại (xen kẽ ESC và '←')
+UNKNOWN_BACK_ARROW = (0.067, 0.935) # Tỉ lệ vị trí mũi tên '←' góc dưới trái (trang tướng, màn thua...)
 
 # Cùng 1 cảnh báo/lỗi (log bắt đầu bằng ⚠️ ❌ 💥) lặp lại N lần trong M giây -> tự lưu gói debug
 # (ảnh game + OCR + log gần nhất + vị trí chuột/focus). Bot crash thì lưu ngay kèm traceback.

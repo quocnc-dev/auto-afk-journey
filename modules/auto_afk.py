@@ -14,6 +14,7 @@ from modules.game_actions import describePopupCause, safeClick as _safeClick, sa
 from modules.game_actions import waitForScreenChange, waitScreenStable, waitWatchingFocus
 from modules.loop_state import checkStuckStop, emitProgress
 from modules.team_copy import applyStatsModalTeam as _applyStatsModalTeam, handlePickTeamInStats as _handlePickTeamInStats
+from modules.unknown_recovery import handleUnknownScreen
 from modules.mode_switch import exitOldModePrep, handleDefeatSwitchMode as _handleDefeatSwitchMode
 
 logger = logging.getLogger("AFK_Bot.AutoAFK")
@@ -289,11 +290,9 @@ def run_auto_afk(bot):
             _clickSettle(bot, afkHit[0], afkHit[1], rect, screen, 2.0)
             continue
 
-        bot._log("⏳ Đang theo dõi trận đấu hoặc trạng thái game...")
         unknownStreak = prevUnknown + 1
-        if unknownStreak == config.DEBUG_UNKNOWN_STREAK:
-            saveSnapshot(bot, "unknown_screen", screen, items, rect, extra={"lastState": st.lastStateKey})
-        _wait(bot, 1.5)
+        if not handleUnknownScreen(bot, st, screen, originX, originY, items, rect, unknownStreak, _findKey, _clickSettle, _safeEscape):
+            _wait(bot, 1.5)
 
     bot._log("✅ Dừng nhiệm vụ Auto AFK.")
     return True
