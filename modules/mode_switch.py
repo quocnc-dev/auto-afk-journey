@@ -34,7 +34,23 @@ def handleDefeatSwitchMode(bot, screen, originX: int, originY: int, rect, items,
         bot._log(f"🖱 Click nút Back '←' góc dưới trái ({backX}, {backY})...")
         clicked = core._safeClick(bot, backX, backY, rect)
     core._settle(bot, screen, 2.5) if clicked else core._wait(bot, 1.0)
+    _retryBackWhileDefeatScreen(bot, core, rect)
     return newPrefer
+
+
+def _retryBackWhileDefeatScreen(bot, core, rect) -> None:
+    """Bấm Back xong mà vẫn còn màn thua (click hụt / game chuyển cảnh chậm) -> bấm Back lại, không để vòng lặp bấm 'Thử Lại'."""
+    for _ in range(config.DEFEAT_BACK_RETRIES):
+        if not hasattr(bot, "peekScreen") or not core._wait(bot, 1.0):
+            return
+        screen, originX, originY, rect2, items = core._scanGame(bot)
+        retryHit = screen is not None and core._findKey(bot, items, "retry", wholePhrase=True)
+        if not retryHit:
+            return
+        backX, backY = findDefeatBackButton(screen, originX, originY, retryHit[1])
+        bot._log(f"↩️ Vẫn còn màn thua sau khi bấm Back — bấm lại '←' ({backX}, {backY})...")
+        if core._safeClick(bot, backX, backY, rect2 or rect):
+            core._settle(bot, screen, 2.5)
 
 
 def findDefeatBackButton(screen, originX: int, originY: int, retryY: int) -> tuple[int, int]:
@@ -51,10 +67,16 @@ def findDefeatBackButton(screen, originX: int, originY: int, retryY: int) -> tup
     if y2 <= y1 or getattr(screen, "ndim", 0) != 3:
         return fallback
     value = cv2.cvtColor(screen[y1:y2, :x2], cv2.COLOR_BGR2HSV)[:, :, 2]
-    ys, xs = np.nonzero(value < config.DEFEAT_BACK_DARK_V)
-    if not (30 <= len(xs) <= (y2 - y1) * x2 * 0.15):
-        return fallback  # không có nét / cả vùng tối (không phải nút sáng) -> dùng tỉ lệ
-    return (originX + int((xs.min() + xs.max()) / 2), originY + y1 + int((ys.min() + ys.max()) / 2))
+    dark = (value < config.DEFEAT_BACK_DARK_V).astype(np.uint8)
+    # Chỉ lấy mảng tối lớn nhất (nét mũi tên): góc bo cửa sổ / mép tối ở x=0 từng kéo tâm lệch sang trái-dưới
+    count, _, stats, _ = cv2.connectedComponentsWithStats(dark, connectivity=8)
+    if count <= 1:
+        return fallback
+    best = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    bx, by, bw, bh, area = stats[best]
+    if not (30 <= area <= (y2 - y1) * x2 * 0.15) or bx == 0:
+        return fallback  # không có nét / mảng tối dính mép trái (không phải mũi tên) -> dùng tỉ lệ
+    return (originX + int(bx + bw / 2), originY + y1 + int(by + bh / 2))
 
 
 def exitOldModePrep(bot, st: AfkLoopState, screen, items, rect) -> None:

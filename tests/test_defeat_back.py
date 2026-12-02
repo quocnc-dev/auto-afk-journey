@@ -58,6 +58,30 @@ class TestDefeatBackButton(unittest.TestCase):
         self.assertEqual(len(bot.ctrl.clicks), 1)
         self._assertOnBackButton(*bot.ctrl.clicks[0])
 
+    def test_dark_window_corner_does_not_pull_click_off_arrow(self):
+        # Ảnh thật 02/12 00:51 (cửa sổ 670x926): góc tối x=0 kéo tâm về (1032, 921), click hụt rồi bấm nhầm 'Thử Lại'
+        img = cv2.imread(os.path.join(os.path.dirname(FIXTURE), "defeat_screen_670x926_edge.jpg"))
+        x, y = findDefeatBackButton(img, 999, 30, 910)
+        self.assertTrue(1035 <= x <= 1060 and 895 <= y <= 920, (x, y))
+
+    def test_back_clicked_again_while_defeat_screen_stays(self):
+        bot = MockBot(None, [])
+        bot.peekScreen = lambda: self.img
+        rect = (ORIGIN[0], ORIGIN[1], self.img.shape[1], self.img.shape[0])
+        scans = [(self.img, *ORIGIN, rect, [_retryHit()[3]]), (self.img, *ORIGIN, rect, [])]
+        orig = auto_afk._wait, auto_afk._findKey, auto_afk._scanGame
+        auto_afk._wait = lambda b, s: True
+        auto_afk._findKey = lambda b, items, key, **k: _retryHit() if (key == "retry" and items) else None
+        auto_afk._scanGame = lambda b: scans.pop(0)
+        try:
+            handleDefeatSwitchMode(bot, self.img, *ORIGIN, rect, [], _retryHit(), True)
+        finally:
+            auto_afk._wait, auto_afk._findKey, auto_afk._scanGame = orig
+        self.assertEqual(len(bot.ctrl.clicks), 2)          # Back + Back lại, không có 'Thử Lại'
+        for click in bot.ctrl.clicks:
+            self._assertOnBackButton(*click)
+        self.assertTrue(any("bấm lại '←'" in m for m in bot.logs))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -118,6 +118,7 @@ IN_BATTLE_EXTRA_EXCLUDES = ["che do"]
 DEFEAT_BACK_X_RATIO = 0.075         # Nút '←' ở màn thua: tâm cách mép trái cửa sổ ~7.5% bề rộng (đo trên ảnh thật)
 DEFEAT_BACK_ROI_RIGHT = 0.20        # Vùng dò nét mũi tên: từ mép trái tới 20% bề rộng (chưa chạm nút thống kê)
 DEFEAT_BACK_DARK_V = 170            # Nét mũi tên tối (V < N) trên nền nút trắng kem
+DEFEAT_BACK_RETRIES = 2             # Bấm Back mà màn thua vẫn còn -> bấm lại tối đa N lần (không bấm nhầm Thử Lại)
 CHECKBOX_LEFT_HEIGHT_MULT = 1.15    # Tâm checkbox nằm bên trái chữ ~1.15 lần chiều cao dòng chữ
 CHECKBOX_SAMPLE_HEIGHT_MULT = 0.45
 
